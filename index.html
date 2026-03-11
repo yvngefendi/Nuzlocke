@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nuzlocke Tracker</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- ===== HEADER ===== -->
+    <header id="header">
+      <div class="header-left">
+        <div class="logo">
+          <div class="pokeball-icon">
+            <div class="pb-top"></div>
+            <div class="pb-mid"><div class="pb-btn"></div></div>
+            <div class="pb-bot"></div>
+          </div>
+          <h1>Nuzlocke Tracker</h1>
+        </div>
+      </div>
+      <div class="header-center">
+        <select id="run-selector" title="Aktiven Run wählen"></select>
+      </div>
+      <div class="header-right">
+        <button id="new-run-btn" class="btn btn-primary">+ Neuer Run</button>
+        <button id="import-btn" class="btn btn-ghost" title="Run importieren">&#8645;</button>
+        <button id="settings-btn" class="btn btn-ghost" title="Einstellungen">&#9881;</button>
+        <div id="live-indicator" class="live-dot offline" title="Live-Modus: Getrennt"></div>
+      </div>
+    </header>
+
+    <!-- ===== NO RUN STATE ===== -->
+    <div id="empty-state" class="hidden">
+      <div class="empty-card">
+        <div class="pokeball-big">
+          <div class="pb-top"></div>
+          <div class="pb-mid"><div class="pb-btn"></div></div>
+          <div class="pb-bot"></div>
+        </div>
+        <h2>Kein Run gefunden</h2>
+        <p>Starte deinen ersten Nuzlocke-Run!</p>
+        <button id="empty-new-run-btn" class="btn btn-primary btn-large">Run starten</button>
+      </div>
+    </div>
+
+    <!-- ===== MAIN LAYOUT ===== -->
+    <main id="main" class="hidden">
+
+      <!-- Run Status Bar -->
+      <div id="status-bar">
+        <div class="stat-chip">
+          <span class="stat-label">Spiel</span>
+          <span id="stat-game" class="stat-value">-</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Status</span>
+          <span id="stat-status" class="stat-value">-</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Gefangen</span>
+          <span id="stat-caught" class="stat-value">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Team</span>
+          <span id="stat-team" class="stat-value">0/6</span>
+        </div>
+        <div class="stat-chip danger">
+          <span class="stat-label">Tode</span>
+          <span id="stat-deaths" class="stat-value">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Verfügbar</span>
+          <span id="stat-routes-left" class="stat-value">-</span>
+        </div>
+        <div class="run-actions">
+          <button id="export-btn" class="btn btn-ghost btn-sm">Export</button>
+          <button id="delete-run-btn" class="btn btn-danger btn-sm">Run löschen</button>
+        </div>
+      </div>
+
+      <!-- Three Column Layout -->
+      <div id="columns">
+
+        <!-- ===== LEFT: ROUTES ===== -->
+        <section id="routes-panel" class="panel">
+          <div class="panel-header">
+            <h2>Gebiete</h2>
+            <div class="route-filters">
+              <button class="filter-btn active" data-filter="all">Alle</button>
+              <button class="filter-btn" data-filter="available">Offen</button>
+              <button class="filter-btn" data-filter="caught">Gefangen</button>
+              <button class="filter-btn" data-filter="missed">Verpasst</button>
+            </div>
+          </div>
+          <div id="routes-list"></div>
+        </section>
+
+        <!-- ===== CENTER: TEAM ===== -->
+        <section id="team-panel" class="panel">
+          <div class="panel-header">
+            <h2>Team</h2>
+            <button id="add-to-team-btn" class="btn btn-sm btn-secondary">+ Hinzufügen</button>
+          </div>
+          <div id="team-slots"></div>
+          <div id="team-empty" class="hint-text hidden">Noch kein Pokémon im Team.</div>
+        </section>
+
+        <!-- ===== RIGHT: GRAVEYARD + BOX ===== -->
+        <section id="storage-panel" class="panel">
+          <div id="graveyard-section">
+            <div class="panel-header">
+              <h2>Friedhof</h2>
+              <span id="graveyard-count" class="count-badge">0</span>
+            </div>
+            <div id="graveyard-list"></div>
+            <div id="graveyard-empty" class="hint-text">Noch keine Verluste. Viel Glück!</div>
+          </div>
+          <hr class="divider">
+          <div id="box-section">
+            <div class="panel-header">
+              <h2>Box</h2>
+              <span id="box-count" class="count-badge">0</span>
+            </div>
+            <div id="box-list"></div>
+            <div id="box-empty" class="hint-text hidden">Box ist leer.</div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== MODALS ===== -->
+  <div id="modal-overlay" class="hidden" id="modal-overlay">
+
+    <!-- New Run Modal -->
+    <div id="modal-new-run" class="modal hidden">
+      <div class="modal-header">
+        <h3>Neuer Nuzlocke-Run</h3>
+        <button class="modal-close" data-modal="modal-new-run">&#10005;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Run-Name</label>
+          <input type="text" id="run-name-input" placeholder="z.B. Mein FireRed Run" maxlength="50">
+        </div>
+        <div class="form-group">
+          <label>Spiel</label>
+          <select id="run-game-select"></select>
+        </div>
+        <div class="form-group">
+          <label>Optionale Regeln</label>
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="rule-dupes" checked>
+              Duplikaten-Klausel (kein Duplikat-Pokémon)
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="rule-species" checked>
+              Spezies-Klausel
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="rule-shiny">
+              Shiny-Klausel (Shinys dürfen gefangen werden)
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-modal="modal-new-run">Abbrechen</button>
+        <button id="create-run-btn" class="btn btn-primary">Run erstellen</button>
+      </div>
+    </div>
+
+    <!-- Encounter Modal -->
+    <div id="modal-encounter" class="modal hidden">
+      <div class="modal-header">
+        <h3 id="encounter-modal-title">Encounter</h3>
+        <button class="modal-close" data-modal="modal-encounter">&#10005;</button>
+      </div>
+      <div class="modal-body">
+        <div id="encounter-route-display" class="route-name-display"></div>
+        <div class="form-group">
+          <label>Ergebnis</label>
+          <div class="btn-group" id="encounter-result-group">
+            <button class="btn btn-outline active" data-result="caught">Gefangen &#10003;</button>
+            <button class="btn btn-outline" data-result="missed">Verpasst &#10007;</button>
+            <button class="btn btn-outline" data-result="skipped">Übersprungen</button>
+          </div>
+        </div>
+        <div id="encounter-form-fields">
+          <div class="form-group">
+            <label>Pokémon</label>
+            <div class="autocomplete-wrapper">
+              <input type="text" id="encounter-pokemon-input" placeholder="Pokémon-Name tippen..." autocomplete="off">
+              <div id="pokemon-suggestions" class="suggestions hidden"></div>
+            </div>
+            <div id="pokemon-preview" class="pokemon-preview hidden">
+              <img id="pokemon-preview-img" src="" alt="">
+              <div id="pokemon-preview-types" class="type-badges"></div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Spitzname</label>
+              <input type="text" id="encounter-nickname-input" placeholder="Optional" maxlength="12">
+            </div>
+            <div class="form-group">
+              <label>Level</label>
+              <input type="number" id="encounter-level-input" min="1" max="100" value="5">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Direkt ins Team?</label>
+            <div class="btn-group">
+              <button class="btn btn-outline active" data-team="yes">Ins Team</button>
+              <button class="btn btn-outline" data-team="no">In die Box</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Notizen</label>
+          <input type="text" id="encounter-notes-input" placeholder="Optional" maxlength="100">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-modal="modal-encounter">Abbrechen</button>
+        <button id="save-encounter-btn" class="btn btn-primary">Speichern</button>
+      </div>
+    </div>
+
+    <!-- Pokemon Action Modal (edit/move/kill) -->
+    <div id="modal-pokemon-action" class="modal hidden">
+      <div class="modal-header">
+        <h3 id="action-modal-title">Pokémon verwalten</h3>
+        <button class="modal-close" data-modal="modal-pokemon-action">&#10005;</button>
+      </div>
+      <div class="modal-body">
+        <div id="action-pokemon-info" class="action-pokemon-info"></div>
+        <div class="action-buttons">
+          <button id="action-move-team" class="btn btn-secondary action-btn" data-action="team">&#8679; Ins Team</button>
+          <button id="action-move-box" class="btn btn-secondary action-btn" data-action="box">&#9723; In die Box</button>
+          <button id="action-kill" class="btn btn-danger action-btn" data-action="kill">&#9760; Gestorben</button>
+          <button id="action-edit" class="btn btn-ghost action-btn" data-action="edit">&#9998; Bearbeiten</button>
+          <button id="action-delete" class="btn btn-ghost action-btn" data-action="delete">&#128465; Löschen</button>
+        </div>
+        <div id="kill-form" class="hidden">
+          <div class="form-group">
+            <label>Getötet von</label>
+            <input type="text" id="kill-by-input" placeholder="z.B. Brock's Onix" maxlength="50">
+          </div>
+          <div class="form-group">
+            <label>Level beim Tod</label>
+            <input type="number" id="kill-level-input" min="1" max="100">
+          </div>
+          <button id="confirm-kill-btn" class="btn btn-danger">Tod bestätigen</button>
+        </div>
+        <div id="edit-form" class="hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Spitzname</label>
+              <input type="text" id="edit-nickname-input" maxlength="12">
+            </div>
+            <div class="form-group">
+              <label>Level</label>
+              <input type="number" id="edit-level-input" min="1" max="100">
+            </div>
+          </div>
+          <button id="confirm-edit-btn" class="btn btn-primary">Änderungen speichern</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="modal-settings" class="modal hidden">
+      <div class="modal-header">
+        <h3>Einstellungen</h3>
+        <button class="modal-close" data-modal="modal-settings">&#10005;</button>
+      </div>
+      <div class="modal-body">
+        <h4>Live-Modus (mGBA / Emulator)</h4>
+        <p class="hint-text">Verbinde den Python-Server für automatische Live-Tracking.</p>
+        <div class="form-group">
+          <label>WebSocket URL</label>
+          <input type="text" id="ws-url-input" placeholder="ws://localhost:8765" value="ws://localhost:8765">
+        </div>
+        <button id="connect-ws-btn" class="btn btn-secondary">Verbinden</button>
+        <div id="ws-status" class="ws-status"></div>
+        <hr class="divider">
+        <h4>Daten</h4>
+        <div class="action-buttons">
+          <button id="export-all-btn" class="btn btn-secondary">Alle Runs exportieren</button>
+          <button id="import-all-btn" class="btn btn-ghost">Runs importieren</button>
+          <input type="file" id="import-file" accept=".json" class="hidden">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-modal="modal-settings">Schließen</button>
+      </div>
+    </div>
+
+  </div><!-- end modal-overlay -->
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
