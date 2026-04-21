@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+*.log
+
+# Capacitor generiert ios/ beim ersten `npx cap add ios`. Wir ignorieren
+# plattform-spezifische Build-Artefakte, committen aber das Projekt selbst,
+# sobald es existiert. Nachträglich die Auskommentierungen anpassen.
+ios/App/Pods/
+ios/App/build/
+ios/App/DerivedData/
+ios/App/App.xcworkspace/xcuserdata/
+ios/App/App.xcodeproj/xcuserdata/
